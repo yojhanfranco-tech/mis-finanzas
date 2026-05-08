@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Mis Finanzas">
+<title>Mis Finanzas</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.44.0/tabler-icons.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+:root {
+  --bg: #f5f5f0;
+  --surface: #ffffff;
+  --surface2: #f0ede8;
+  --text: #1a1a1a;
+  --text2: #6b6b6b;
+  --text3: #9b9b9b;
+  --border: rgba(0,0,0,0.1);
+  --border2: rgba(0,0,0,0.06);
+  --blue: #185FA5;
+  --blue-light: #E6F1FB;
+  --red: #A32D2D;
+  --red-light: #FCEBEB;
+  --green: #0F6E56;
+  --green-light: #E1F5EE;
+  --amber: #854F0B;
+  --amber-light: #FAEEDA;
+  --radius: 12px;
+  --radius-sm: 8px;
+  --nav-h: 64px;
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #111110;
+    --surface: #1c1c1a;
+    --surface2: #252523;
+    --text: #f0ede8;
+    --text2: #9b9b96;
+    --text3: #666662;
+    --border: rgba(255,255,255,0.1);
+    --border2: rgba(255,255,255,0.05);
+    --blue: #378ADD;
+    --blue-light: #0C447C;
+    --red: #E24B4A;
+    --red-light: #501313;
+    --green: #1D9E75;
+    --green-light: #085041;
+    --amber: #EF9F27;
+    --amber-light: #633806;
+  }
+}
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; overflow: hidden; background: var(--bg); font-family: -apple-system, 'SF Pro Text', sans-serif; color: var(--text); }
+.app { display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
+
+/* HEADER */
+.top-bar { padding: 52px 20px 12px; background: var(--surface); border-bottom: 0.5px solid var(--border2); flex-shrink: 0; }
+.top-bar h1 { font-size: 22px; font-weight: 700; letter-spacing: -0.5px; color: var(--text); }
+.top-bar .sub { font-size: 13px; color: var(--text2); margin-top: 2px; }
+.month-nav { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; background: var(--surface2); border-radius: var(--radius-sm); padding: 6px 10px; }
+.month-nav button { background: none; border: none; cursor: pointer; color: var(--text2); font-size: 20px; padding: 2px 8px; border-radius: 6px; }
+.month-nav button:active { background: var(--border); }
+.month-label { font-size: 14px; font-weight: 600; color: var(--text); }
+
+/* CONTENT */
+.content { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+.section { display: none; padding: 16px 16px calc(var(--nav-h) + var(--safe-bottom) + 8px); }
+.section.active { display: block; }
+
+/* NAV */
+.nav { display: flex; background: var(--surface); border-top: 0.5px solid var(--border2); height: calc(var(--nav-h) + var(--safe-bottom)); padding-bottom: var(--safe-bottom); flex-shrink: 0; }
+.nav-btn { flex: 1; background: none; border: none; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--text3); font-size: 10px; font-weight: 500; padding: 8px 4px; transition: color 0.15s; }
+.nav-btn i { font-size: 22px; }
+.nav-btn.active { color: var(--blue); }
+
+/* CARDS */
+.card { background: var(--surface); border: 0.5px solid var(--border2); border-radius: var(--radius); padding: 14px 16px; margin-bottom: 12px; }
+.card-title { font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 12px; letter-spacing: 0.1px; }
+
+/* METRICS */
+.metric-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+.metric { background: var(--surface2); border-radius: var(--radius-sm); padding: 12px 14px; }
+.metric-label { font-size: 11px; color: var(--text2); margin-bottom: 5px; }
+.metric-val { font-size: 19px; font-weight: 700; color: var(--text); letter-spacing: -0.5px; }
+.metric-val.red { color: var(--red); }
+.metric-val.green { color: var(--green); }
+.metric-val.blue { color: var(--blue); }
+
+/* CHART */
+.chart-wrap { position: relative; width: 100%; }
+.legend { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
+.legend-item { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--text2); }
+.legend-dot { width: 10px; height: 10px; border-radius: 2px; flex-shrink: 0; }
+
+/* ACCOUNTS */
+.account-item { background: var(--surface); border: 0.5px solid var(--border2); border-radius: var(--radius); padding: 14px 16px; margin-bottom: 10px; }
+.acc-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px; }
+.acc-name { font-size: 15px; font-weight: 600; color: var(--text); }
+.acc-badge { font-size: 10px; font-weight: 500; padding: 3px 9px; border-radius: 20px; margin-top: 3px; display: inline-block; }
+.badge-cc { background: var(--blue-light); color: var(--blue); }
+.badge-ca { background: var(--green-light); color: var(--green); }
+.edit-btn { background: none; border: none; cursor: pointer; color: var(--text3); font-size: 18px; padding: 4px; border-radius: 6px; }
+.edit-btn:active { background: var(--surface2); }
+.progress-bg { height: 7px; background: var(--surface2); border-radius: 4px; overflow: hidden; margin-bottom: 8px; }
+.progress-fill { height: 100%; border-radius: 4px; transition: width 0.4s ease; }
+.acc-nums { display: flex; justify-content: space-between; font-size: 11px; color: var(--text2); }
+.acc-nums strong { color: var(--text); font-weight: 600; }
+.saldo-favor { font-size: 11px; color: var(--green); font-weight: 600; margin-top: 6px; display: flex; align-items: center; gap: 4px; }
+
+/* ADD BTN */
+.add-btn { width: 100%; padding: 13px; border: 1.5px dashed var(--border); border-radius: var(--radius-sm); background: none; color: var(--blue); font-size: 14px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; font-weight: 500; }
+.add-btn:active { background: var(--blue-light); }
+
+/* FORM */
+.form-group { margin-bottom: 14px; }
+.form-label { font-size: 12px; color: var(--text2); font-weight: 500; margin-bottom: 6px; display: block; }
+select, input[type=text], input[type=number] {
+  width: 100%; padding: 11px 14px; border: 0.5px solid var(--border);
+  border-radius: var(--radius-sm); background: var(--surface);
+  color: var(--text); font-size: 15px; -webkit-appearance: none; appearance: none;
+  font-family: inherit;
+}
+select:focus, input:focus { outline: 2px solid var(--blue); outline-offset: -1px; }
+
+.btn-primary { width: 100%; padding: 14px; background: var(--blue); color: #fff; border: none; border-radius: var(--radius-sm); font-size: 15px; font-weight: 600; cursor: pointer; font-family: inherit; }
+.btn-primary:active { opacity: 0.85; }
+.btn-secondary { width: 100%; padding: 13px; background: var(--surface2); border: 0.5px solid var(--border); border-radius: var(--radius-sm); font-size: 14px; cursor: pointer; color: var(--text); font-family: inherit; margin-top: 8px; font-weight: 500; }
+.btn-danger { background: var(--red-light); color: var(--red); border-color: transparent; }
+
+/* TRANSACTIONS */
+.tx-item { display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; background: var(--surface); border: 0.5px solid var(--border2); border-radius: var(--radius-sm); margin-bottom: 8px; }
+.tx-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.tx-icon { width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 17px; flex-shrink: 0; }
+.tx-info { min-width: 0; }
+.tx-cat { font-size: 13px; font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 140px; }
+.tx-meta { font-size: 11px; color: var(--text2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 140px; }
+.tx-amount { font-size: 15px; font-weight: 700; flex-shrink: 0; }
+.tx-amount.gasto { color: var(--red); }
+.tx-amount.abono { color: var(--green); }
+
+/* EMPTY */
+.empty { text-align: center; padding: 40px 20px; color: var(--text2); }
+.empty i { font-size: 40px; display: block; margin-bottom: 10px; color: var(--text3); }
+.empty p { font-size: 14px; }
+
+/* MODAL */
+.modal-bg { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 200; align-items: flex-end; justify-content: center; }
+.modal-bg.open { display: flex; }
+.modal { background: var(--surface); border-radius: 20px 20px 0 0; padding: 20px 20px calc(32px + var(--safe-bottom)); width: 100%; max-height: 90vh; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+.modal-handle { width: 36px; height: 4px; background: var(--border); border-radius: 2px; margin: 0 auto 16px; }
+.modal-title { font-size: 17px; font-weight: 700; color: var(--text); margin-bottom: 18px; }
+
+/* TOAST */
+.toast { position: fixed; bottom: calc(var(--nav-h) + var(--safe-bottom) + 12px); left: 50%; transform: translateX(-50%) translateY(80px); background: #1a1a1a; color: #fff; padding: 10px 20px; border-radius: 20px; font-size: 13px; font-weight: 500; z-index: 300; transition: transform 0.3s ease; white-space: nowrap; }
+.toast.show { transform: translateX(-50%) translateY(0); }
+@media (prefers-color-scheme: dark) { .toast { background: #f0ede8; color: #1a1a1a; } }
+
+/* SECTION LABEL */
+.slabel { font-size: 11px; color: var(--text3); font-weight: 600; text-transform: uppercase; letter-spacing: 0.8px; margin: 16px 0 8px; }
+
+.tip-box { background: var(--amber-light); border-radius: var(--radius-sm); padding: 12px 14px; margin-bottom: 16px; font-size: 12px; color: var(--amber); line-height: 1.5; }
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- TOP BAR -->
+  <div class="top-bar" id="top-bar">
+    <h1>Mis Finanzas</h1>
+    <div class="sub" id="top-sub">Resumen mensual</div>
+    <div class="month-nav" id="month-nav-el">
+      <button onclick="cambiarMes(-1)">&#8249;</button>
+      <span class="month-label" id="mes-label"></span>
+      <button onclick="cambiarMes(1)">&#8250;</button>
+    </div>
+  </div>
+
+  <!-- CONTENT -->
+  <div class="content">
+
+    <!-- DASHBOARD -->
+    <div class="section active" id="section-dashboard">
+      <div class="metric-grid">
+        <div class="metric"><div class="metric-label">Cupo total</div><div class="metric-val blue" id="met-cupo">$0</div></div>
+        <div class="metric"><div class="metric-label">Gastos del mes</div><div class="metric-val red" id="met-gastos">$0</div></div>
+        <div class="metric"><div class="metric-label">% uso promedio</div><div class="metric-val" id="met-pct">0%</div></div>
+        <div class="metric"><div class="metric-label">Saldo a favor</div><div class="metric-val green" id="met-favor">$0</div></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Cupos vs gastos totales</div>
+        <div class="chart-wrap" style="height:200px">
+          <canvas id="chartTorta" role="img" aria-label="Gráfico torta cupos vs gastos">Sin datos.</canvas>
+        </div>
+        <div class="legend" id="legend-torta"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Consumo por cuenta</div>
+        <div class="chart-wrap" id="bwrap" style="height:180px">
+          <canvas id="chartBarras" role="img" aria-label="Gráfico barras consumo por cuenta">Sin datos.</canvas>
+        </div>
+        <div class="legend" id="legend-barras"></div>
+      </div>
+    </div>
+
+    <!-- CUENTAS -->
+    <div class="section" id="section-cuentas">
+      <div id="lista-cuentas"></div>
+      <button class="add-btn" onclick="abrirModalCuenta()"><i class="ti ti-plus"></i> Agregar cuenta o tarjeta</button>
+    </div>
+
+    <!-- REGISTRAR -->
+    <div class="section" id="section-gastos">
+      <div class="tip-box">💡 Registra gastos y abonos. Los abonos que superen tus gastos aparecerán como saldo a favor.</div>
+      <div class="form-group">
+        <label class="form-label">Tipo de movimiento</label>
+        <select id="tipo-mov">
+          <option value="gasto">💸 Gasto</option>
+          <option value="abono">💚 Abono / Pago</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Cuenta</label>
+        <select id="cuenta-sel"></select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Categoría</label>
+        <select id="cat-sel">
+          <option>🛒 Supermercado</option>
+          <option>🍔 Restaurante</option>
+          <option>🚌 Transporte</option>
+          <option>💊 Salud</option>
+          <option>🎬 Entretención</option>
+          <option>👗 Ropa</option>
+          <option>🏠 Hogar</option>
+          <option>💡 Servicios</option>
+          <option>📱 Tecnología</option>
+          <option>🎓 Educación</option>
+          <option>✈️ Viajes</option>
+          <option>💰 Otro</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Monto (CLP $)</label>
+        <input type="number" id="monto-input" placeholder="Ej: 15000" min="1" inputmode="numeric">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Descripción (opcional)</label>
+        <input type="text" id="desc-input" placeholder="Ej: Almuerzo trabajo">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Fecha</label>
+        <input type="text" id="fecha-input" readonly>
+      </div>
+      <button class="btn-primary" onclick="registrarMovimiento()">Registrar movimiento</button>
+    </div>
+
+    <!-- HISTORIAL -->
+    <div class="section" id="section-historial">
+      <div class="tx-list" id="lista-movimientos"></div>
+    </div>
+
+  </div>
+
+  <!-- NAV -->
+  <div class="nav">
+    <button class="nav-btn active" id="nav-dashboard" onclick="showSection('dashboard')">
+      <i class="ti ti-chart-pie"></i>Resumen
+    </button>
+    <button class="nav-btn" id="nav-cuentas" onclick="showSection('cuentas')">
+      <i class="ti ti-credit-card"></i>Cuentas
+    </button>
+    <button class="nav-btn" id="nav-gastos" onclick="showSection('gastos')">
+      <i class="ti ti-circle-plus"></i>Registrar
+    </button>
+    <button class="nav-btn" id="nav-historial" onclick="showSection('historial')">
+      <i class="ti ti-history"></i>Historial
+    </button>
+  </div>
+</div>
+
+<!-- MODAL NUEVA CUENTA -->
+<div class="modal-bg" id="modal-cuenta">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title">Nueva cuenta</div>
+    <div class="form-group">
+      <label class="form-label">Nombre</label>
+      <input type="text" id="m-nombre" placeholder="Ej: Visa Banco Chile">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Tipo</label>
+      <select id="m-tipo">
+        <option value="cc">Tarjeta de crédito</option>
+        <option value="ca">Cuenta corriente</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Cupo disponible (CLP $)</label>
+      <input type="number" id="m-cupo" placeholder="Ej: 1500000" inputmode="numeric">
+    </div>
+    <button class="btn-primary" onclick="guardarCuenta()">Guardar cuenta</button>
+    <button class="btn-secondary" onclick="cerrarModal('modal-cuenta')">Cancelar</button>
+  </div>
+</div>
+
+<!-- MODAL EDITAR CUENTA -->
+<div class="modal-bg" id="modal-edit">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title">Editar cuenta</div>
+    <div class="form-group">
+      <label class="form-label">Nombre</label>
+      <input type="text" id="e-nombre">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Cupo / saldo (CLP $)</label>
+      <input type="number" id="e-cupo" inputmode="numeric">
+    </div>
+    <button class="btn-primary" onclick="guardarEdicion()">Guardar cambios</button>
+    <button class="btn-secondary btn-danger" onclick="eliminarCuenta()">Eliminar cuenta</button>
+    <button class="btn-secondary" onclick="cerrarModal('modal-edit')">Cancelar</button>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+const MESES = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+const COLORES = ['#185FA5','#0F6E56','#B85A20','#7F77DD','#993556','#3B6D11','#884499'];
+
+let state = { cuentas: [], movimientos: [], mes: new Date().getMonth(), anio: new Date().getFullYear(), editIdx: null };
+
+function cargar() {
+  try { const s = localStorage.getItem('mf_v2'); if (s) { const p = JSON.parse(s); state.cuentas = p.cuentas||[]; state.movimientos = p.movimientos||[]; } } catch(e) {}
+}
+function guardar() {
+  try { localStorage.setItem('mf_v2', JSON.stringify({ cuentas: state.cuentas, movimientos: state.movimientos })); } catch(e) {}
+}
+
+function clp(n) { return '$' + Math.round(n).toLocaleString('es-CL'); }
+function km() { return state.anio + '-' + String(state.mes+1).padStart(2,'0'); }
+
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+function showSection(id) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('section-' + id).classList.add('active');
+  document.getElementById('nav-' + id).classList.add('active');
+  const subtitles = { dashboard: 'Resumen mensual', cuentas: 'Mis tarjetas y cuentas', gastos: 'Nuevo movimiento', historial: 'Todos los movimientos' };
+  document.getElementById('top-sub').textContent = subtitles[id];
+  const showMonth = id === 'dashboard' || id === 'historial';
+  document.getElementById('month-nav-el').style.display = showMonth ? '' : 'none';
+  if (id === 'dashboard') renderDashboard();
+  if (id === 'cuentas') renderCuentas();
+  if (id === 'historial') renderHistorial();
+  if (id === 'gastos') renderFormGastos();
+}
+
+function cambiarMes(d) {
+  state.mes += d;
+  if (state.mes > 11) { state.mes = 0; state.anio++; }
+  if (state.mes < 0) { state.mes = 11; state.anio--; }
+  actualizarMesLabel();
+  const active = document.querySelector('.section.active').id.replace('section-','');
+  if (active === 'dashboard') renderDashboard();
+  if (active === 'historial') renderHistorial();
+}
+
+function actualizarMesLabel() {
+  document.getElementById('mes-label').textContent = MESES[state.mes] + ' ' + state.anio;
+}
+
+let chartT = null, chartB = null;
+
+function renderDashboard() {
+  const movMes = state.movimientos.filter(m => m.mes === km());
+  const totalCupo = state.cuentas.reduce((a, c) => a + c.cupo, 0);
+  const totalGastos = movMes.filter(m => m.tipo === 'gasto').reduce((a, m) => a + m.monto, 0);
+  const totalAbonos = movMes.filter(m => m.tipo === 'abono').reduce((a, m) => a + m.monto, 0);
+
+  let saldoFavor = 0;
+  state.cuentas.forEach(c => {
+    const g = movMes.filter(m => m.tipo === 'gasto' && m.cuenta === c.nombre).reduce((a,m) => a+m.monto,0);
+    const ab = movMes.filter(m => m.tipo === 'abono' && m.cuenta === c.nombre).reduce((a,m) => a+m.monto,0);
+    if (ab > g) saldoFavor += ab - g;
+  });
+
+  const pct = totalCupo > 0 ? Math.min(100, Math.round((totalGastos / totalCupo) * 100)) : 0;
+  document.getElementById('met-cupo').textContent = clp(totalCupo);
+  document.getElementById('met-gastos').textContent = clp(totalGastos);
+  document.getElementById('met-pct').textContent = pct + '%';
+  document.getElementById('met-favor').textContent = clp(saldoFavor);
+
+  // Torta
+  if (chartT) chartT.destroy();
+  const ctxT = document.getElementById('chartTorta').getContext('2d');
+  const disponible = Math.max(0, totalCupo - totalGastos + totalAbonos);
+  const noData = totalCupo === 0;
+  chartT = new Chart(ctxT, {
+    type: 'doughnut',
+    data: {
+      labels: noData ? ['Sin cuentas'] : ['Gastos', 'Disponible'],
+      datasets: [{ data: noData ? [1] : [totalGastos || 0.001, disponible || 0.001], backgroundColor: noData ? ['#ccc'] : ['#E24B4A','#185FA5'], borderWidth: 0, hoverOffset: 4 }]
+    },
+    options: { responsive: true, maintainAspectRatio: false, cutout: '65%', plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => ' ' + clp(ctx.raw) } } } }
+  });
+  document.getElementById('legend-torta').innerHTML = noData ? '<span style="font-size:12px;color:var(--text2)">Agrega una cuenta primero</span>' :
+    `<span class="legend-item"><span class="legend-dot" style="background:#E24B4A"></span>Gastos: ${clp(totalGastos)}</span>
+     <span class="legend-item"><span class="legend-dot" style="background:#185FA5"></span>Disponible: ${clp(disponible)}</span>`;
+
+  // Barras
+  if (chartB) chartB.destroy();
+  const labels = state.cuentas.map(c => c.nombre.length > 12 ? c.nombre.slice(0,12)+'…' : c.nombre);
+  const dGastos = state.cuentas.map(c => movMes.filter(m => m.tipo==='gasto' && m.cuenta===c.nombre).reduce((a,m)=>a+m.monto,0));
+  const dAbonos = state.cuentas.map(c => movMes.filter(m => m.tipo==='abono' && m.cuenta===c.nombre).reduce((a,m)=>a+m.monto,0));
+  const h = Math.max(160, state.cuentas.length * 50 + 40);
+  document.getElementById('bwrap').style.height = h + 'px';
+  const ctxB = document.getElementById('chartBarras').getContext('2d');
+  chartB = new Chart(ctxB, {
+    type: 'bar',
+    data: { labels, datasets: [
+      { label: 'Gastos', data: dGastos, backgroundColor: '#F09595', borderRadius: 4, borderSkipped: false },
+      { label: 'Abonos', data: dAbonos, backgroundColor: '#5DCAA5', borderRadius: 4, borderSkipped: false }
+    ]},
+    options: {
+      responsive: true, maintainAspectRatio: false, indexAxis: 'y',
+      plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => ' ' + clp(ctx.raw) } } },
+      scales: { x: { ticks: { callback: v => '$' + (v/1000).toFixed(0)+'k', font: { size: 10 } }, grid: { color: 'rgba(128,128,128,0.1)' } }, y: { ticks: { font: { size: 11 } }, grid: { display: false } } }
+    }
+  });
+  document.getElementById('legend-barras').innerHTML =
+    `<span class="legend-item"><span class="legend-dot" style="background:#F09595"></span>Gastos</span>
+     <span class="legend-item"><span class="legend-dot" style="background:#5DCAA5"></span>Abonos/Pagos</span>`;
+}
+
+function renderCuentas() {
+  const movMes = state.movimientos.filter(m => m.mes === km());
+  const cont = document.getElementById('lista-cuentas');
+  if (state.cuentas.length === 0) {
+    cont.innerHTML = '<div class="empty"><i class="ti ti-credit-card"></i><p>Aún no tienes cuentas.<br>Toca el botón para agregar tu primera tarjeta.</p></div>';
+    return;
+  }
+  cont.innerHTML = state.cuentas.map((c, i) => {
+    const g = movMes.filter(m=>m.tipo==='gasto'&&m.cuenta===c.nombre).reduce((a,m)=>a+m.monto,0);
+    const ab = movMes.filter(m=>m.tipo==='abono'&&m.cuenta===c.nombre).reduce((a,m)=>a+m.monto,0);
+    const uso = Math.max(0, g - ab);
+    const favor = ab > g ? ab - g : 0;
+    const pct = c.cupo > 0 ? Math.min(100, Math.round((uso/c.cupo)*100)) : 0;
+    const color = COLORES[i % COLORES.length];
+    const pctColor = pct > 85 ? '#E24B4A' : pct > 60 ? '#EF9F27' : color;
+    return `<div class="account-item">
+      <div class="acc-header">
+        <div>
+          <div class="acc-name">${c.nombre}</div>
+          <span class="acc-badge ${c.tipo==='cc'?'badge-cc':'badge-ca'}">${c.tipo==='cc'?'Tarjeta crédito':'Cta. corriente'}</span>
+        </div>
+        <button class="edit-btn" onclick="abrirEditar(${i})"><i class="ti ti-edit"></i></button>
+      </div>
+      <div class="progress-bg"><div class="progress-fill" style="width:${pct}%;background:${pctColor}"></div></div>
+      <div class="acc-nums">
+        <span>Gastado: <strong>${clp(uso)}</strong></span>
+        <span>Cupo: <strong>${clp(c.cupo)}</strong></span>
+        <span style="font-weight:600;color:${pctColor}">${pct}%</span>
+      </div>
+      ${favor>0?`<div class="saldo-favor"><i class="ti ti-trending-down" style="font-size:13px"></i> Saldo a favor: ${clp(favor)}</div>`:''}
+    </div>`;
+  }).join('');
+}
+
+function renderFormGastos() {
+  const sel = document.getElementById('cuenta-sel');
+  sel.innerHTML = state.cuentas.length === 0
+    ? '<option>Primero agrega una cuenta</option>'
+    : state.cuentas.map(c => `<option value="${c.nombre}">${c.nombre}</option>`).join('');
+  const hoy = new Date();
+  document.getElementById('fecha-input').value = hoy.toLocaleDateString('es-CL');
+}
+
+function renderHistorial() {
+  const movMes = state.movimientos.filter(m => m.mes === km()).slice().reverse();
+  const cont = document.getElementById('lista-movimientos');
+  if (movMes.length === 0) {
+    cont.innerHTML = '<div class="empty"><i class="ti ti-receipt-off"></i><p>Sin movimientos este mes.</p></div>';
+    return;
+  }
+  // Agrupar por fecha
+  const grupos = {};
+  movMes.forEach(m => { if (!grupos[m.fecha]) grupos[m.fecha] = []; grupos[m.fecha].push(m); });
+  cont.innerHTML = Object.entries(grupos).map(([fecha, mvs]) => {
+    const totalDia = mvs.reduce((a,m) => m.tipo==='gasto' ? a-m.monto : a+m.monto, 0);
+    return `<div class="slabel">${fecha} <span style="float:right;font-weight:700;color:${totalDia<0?'var(--red)':'var(--green)'}">${totalDia<0?'-':'+'} ${clp(Math.abs(totalDia))}</span></div>` +
+      mvs.map(m => {
+        const isAbono = m.tipo === 'abono';
+        return `<div class="tx-item">
+          <div class="tx-left">
+            <div class="tx-icon" style="background:${isAbono?'var(--green-light)':'var(--red-light)'}">${m.cat.split(' ')[0]}</div>
+            <div class="tx-info">
+              <div class="tx-cat">${m.desc || m.cat.replace(/^\S+\s/,'')}</div>
+              <div class="tx-meta">${m.cuenta}</div>
+            </div>
+          </div>
+          <span class="tx-amount ${isAbono?'abono':'gasto'}">${isAbono?'+':'-'}${clp(m.monto)}</span>
+        </div>`;
+      }).join('');
+  }).join('');
+}
+
+function registrarMovimiento() {
+  const tipo = document.getElementById('tipo-mov').value;
+  const cuenta = document.getElementById('cuenta-sel').value;
+  const cat = document.getElementById('cat-sel').value;
+  const monto = parseFloat(document.getElementById('monto-input').value);
+  const desc = document.getElementById('desc-input').value.trim();
+  const fecha = document.getElementById('fecha-input').value;
+  if (!cuenta || isNaN(monto) || monto <= 0) { toast('⚠️ Ingresa un monto válido'); return; }
+  if (state.cuentas.length === 0) { toast('⚠️ Primero agrega una cuenta'); return; }
+  state.movimientos.push({ tipo, cuenta, cat, monto, desc, fecha, mes: km() });
+  guardar();
+  document.getElementById('monto-input').value = '';
+  document.getElementById('desc-input').value = '';
+  toast('✓ Movimiento registrado');
+  setTimeout(() => showSection('dashboard'), 400);
+}
+
+function abrirModalCuenta() {
+  document.getElementById('m-nombre').value = '';
+  document.getElementById('m-cupo').value = '';
+  document.getElementById('modal-cuenta').classList.add('open');
+}
+function cerrarModal(id) { document.getElementById(id).classList.remove('open'); }
+
+function guardarCuenta() {
+  const nombre = document.getElementById('m-nombre').value.trim();
+  const tipo = document.getElementById('m-tipo').value;
+  const cupo = parseFloat(document.getElementById('m-cupo').value);
+  if (!nombre || isNaN(cupo) || cupo <= 0) { toast('⚠️ Completa todos los campos'); return; }
+  if (state.cuentas.find(c => c.nombre === nombre)) { toast('⚠️ Ya existe una cuenta con ese nombre'); return; }
+  state.cuentas.push({ nombre, tipo, cupo });
+  guardar(); cerrarModal('modal-cuenta'); renderCuentas();
+  toast('✓ Cuenta agregada');
+}
+
+function abrirEditar(i) {
+  state.editIdx = i;
+  document.getElementById('e-nombre').value = state.cuentas[i].nombre;
+  document.getElementById('e-cupo').value = state.cuentas[i].cupo;
+  document.getElementById('modal-edit').classList.add('open');
+}
+
+function guardarEdicion() {
+  const i = state.editIdx;
+  const nombre = document.getElementById('e-nombre').value.trim();
+  const cupo = parseFloat(document.getElementById('e-cupo').value);
+  if (!nombre || isNaN(cupo) || cupo <= 0) { toast('⚠️ Completa todos los campos'); return; }
+  const viejo = state.cuentas[i].nombre;
+  state.cuentas[i] = { ...state.cuentas[i], nombre, cupo };
+  state.movimientos.forEach(m => { if (m.cuenta === viejo) m.cuenta = nombre; });
+  guardar(); cerrarModal('modal-edit'); renderCuentas();
+  toast('✓ Cuenta actualizada');
+}
+
+function eliminarCuenta() {
+  if (!confirm('¿Eliminar esta cuenta? Los movimientos asociados también se borrarán.')) return;
+  const nombre = state.cuentas[state.editIdx].nombre;
+  state.cuentas.splice(state.editIdx, 1);
+  state.movimientos = state.movimientos.filter(m => m.cuenta !== nombre);
+  guardar(); cerrarModal('modal-edit'); renderCuentas();
+  toast('Cuenta eliminada');
+}
+
+// Cerrar modal tocando fondo
+document.querySelectorAll('.modal-bg').forEach(bg => {
+  bg.addEventListener('click', e => { if (e.target === bg) bg.classList.remove('open'); });
+});
+
+// INIT
+cargar();
+actualizarMesLabel();
+renderDashboard();
+</script>
+</body>
+</html>
